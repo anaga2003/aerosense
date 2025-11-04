@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSense Chatbot Test</title>
+</head>
+<body>
+    <h1>AeroSense Application Test</h1>
+    
+    <div style="padding: 20px; border: 1px solid #ccc; margin: 20px 0;">
+        <h2>Quick Diagnostics:</h2>
+        <ul>
+            <li><strong>Server Status:</strong> <span id="server-status">Checking...</span></li>
+            <li><strong>Main App:</strong> <a href="http://localhost:5173/" target="_blank">Open Application</a></li>
+            <li><strong>Expected Behavior:</strong> Click "Access Dashboard" → Look for chat icon (bottom-right) → Test with "hello" or "test"</li>
+        </ul>
+    </div>
+    
+    <div style="padding: 20px; border: 1px solid #ccc; margin: 20px 0;">
+        <h2>Common Issues & Solutions:</h2>
+        <ul>
+            <li><strong>Blank Page:</strong> Check browser console (F12) for JavaScript errors</li>
+            <li><strong>Chatbot Not Visible:</strong> Look for message icon in bottom-right corner</li>
+            <li><strong>No Response:</strong> Try simple commands: "test", "hello", "help"</li>
+            <li><strong>Loading Issues:</strong> Clear browser cache and refresh</li>
+        </ul>
+    </div>
+    
+    <script>
+        fetch('http://localhost:5173/')
+            .then(response => {
+                document.getElementById('server-status').innerHTML = 
+                    response.ok ? '✅ Server Running' : '❌ Server Error';
+            })
+            .catch(error => {
+                document.getElementById('server-status').innerHTML = '❌ Server Not Running';
+            });
+    </script>
+</body>
+</html>

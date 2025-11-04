@@ -1,0 +1,40 @@
+# Application Configuration
+simulation:
+  fleet_size: 3
+  duration_minutes: 30
+  sample_hz: 0.2
+  anomaly_prob: 0.004
+  seed: 42
+
+detection:
+  z_threshold: 2.5
+  window_size: 24
+  ml_contamination: 0.1
+
+dashboard:
+  host: "127.0.0.1"
+  port: 7860
+  share: true
+  debug: true
+  batch_size: 50
+  refresh_time: 1.0
+
+aircraft:
+  types:
+    - "A320"
+    - "B737" 
+    - "B787"
+  sensors:
+    - "engine_temp"
+    - "vibration"
+    - "oil_pressure"
+    - "altitude"
+    - "airspeed"
+    - "cabin_pressure"
+    - "hydraulics"
+
+output:
+  data_dir: "./data"
+  output_dir: "./outputs"
+  save_csv: true
+  save_plots: true

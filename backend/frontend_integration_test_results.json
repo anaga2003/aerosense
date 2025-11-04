@@ -1,0 +1,88 @@
+{
+  "timestamp": "2025-10-27T17:44:21.132383",
+  "total_tests": 3,
+  "status": "success",
+  "results": [
+    {
+      "test_case": "Morning Flight JFK->LAX",
+      "input": {
+        "crs_dep_time": 800,
+        "day_of_week": 1,
+        "month": 10,
+        "distance": 2475.0,
+        "origin": "JFK",
+        "dest": "LAX",
+        "op_unique_carrier": "AA",
+        "crs_elapsed_time": 360.0,
+        "year": 2024
+      },
+      "output": {
+        "delay_probability": 0.0979268623355389,
+        "is_likely_delayed": false,
+        "predicted_delay_minutes": 0.0,
+        "delay_category": "On Time",
+        "confidence": "90.2%",
+        "risk_factors": [
+          "Rush hour departure",
+          "Long-haul flight"
+        ],
+        "recommendation": "Allow extra time for airport congestion",
+        "timestamp": "2025-10-27T17:44:19.389873"
+      }
+    },
+    {
+      "test_case": "Evening Flight LAX->JFK",
+      "input": {
+        "crs_dep_time": 1800,
+        "day_of_week": 5,
+        "month": 12,
+        "distance": 2475.0,
+        "origin": "LAX",
+        "dest": "JFK",
+        "op_unique_carrier": "DL",
+        "crs_elapsed_time": 330.0,
+        "year": 2024
+      },
+      "output": {
+        "delay_probability": 0.3234717674791967,
+        "is_likely_delayed": false,
+        "predicted_delay_minutes": 37.2527808113659,
+        "delay_category": "Moderate Delay",
+        "confidence": "67.7%",
+        "risk_factors": [
+          "Rush hour departure",
+          "Long-haul flight",
+          "Winter weather season"
+        ],
+        "recommendation": "Moderate delay risk - monitor flight status closely; Allow extra time for airport congestion; Check weather conditions at departure and arrival airports",
+        "timestamp": "2025-10-27T17:44:20.735496"
+      }
+    },
+    {
+      "test_case": "Short Weekend Flight",
+      "input": {
+        "crs_dep_time": 1200,
+        "day_of_week": 6,
+        "month": 7,
+        "distance": 500.0,
+        "origin": "BOS",
+        "dest": "NYC",
+        "op_unique_carrier": "B6",
+        "year": 2024
+      },
+      "output": {
+        "delay_probability": 0.2220947810993811,
+        "is_likely_delayed": false,
+        "predicted_delay_minutes": 0.0,
+        "delay_category": "On Time",
+        "confidence": "77.8%",
+        "risk_factors": [
+          "High-traffic day",
+          "Summer travel season"
+        ],
+        "recommendation": "Low delay risk - normal arrival time expected",
+        "timestamp": "2025-10-27T17:44:21.101071"
+      }
+    }
+  ]
+}
