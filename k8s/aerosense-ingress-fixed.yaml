@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aerosense-ingress
+  namespace: nikita-aimlapp
+  labels:
+    app: aerosense
+    component: ingress
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    # Removed rewrite-target that was causing MIME type issues
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: aerosense.kubernetes.aimledu.cloud
+    http:
+      paths:
+      # Backend API - rewrite /api/something to /something
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: aerosense-backend
+            port:
+              number: 8004
+      # Frontend - serve as-is, no rewrite
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: aerosense-frontend
+            port:
+              number: 80

@@ -76,7 +76,10 @@ const FlightDelayPredictor = () => {
         year: 2024
       };
 
-      const response = await fetch('http://localhost:8004/predict/flight-delay', {
+      // Import API configuration at the top of the file if not already imported
+      const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8004';
+      
+      const response = await fetch(`${API_BASE_URL}/predict/flight-delay`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  # Backend Service - Flask API with ML Models
+  aerosense-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: aerosense-backend
+    ports:
+      - "8004:8004"
+    environment:
+      - FLASK_ENV=production
+      - PYTHONPATH=/app:/app/ml-models/flight_delay/src
+    volumes:
+      - ./logs:/var/log
+    networks:
+      - aerosense-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Frontend Service - React App with Nginx
+  aerosense-frontend:
+    build:
+      context: ./aerosense-frontend
+      dockerfile: Dockerfile.simple
+    container_name: aerosense-frontend
+    ports:
+      - "5173:80"
+    environment:
+      - VITE_API_URL=http://aerosense-backend:8004
+      - WAIT_FOR_BACKEND=true
+    depends_on:
+      aerosense-backend:
+        condition: service_healthy
+    networks:
+      - aerosense-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/index.html"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # Development Services (use profiles to enable)
+  
+  # Backend-only for development
+  backend-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8004:8004"
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+      - PYTHONPATH=/app:/app/ml-models/flight_delay/src
+    volumes:
+      - ./backend:/app/backend
+      - ./ml-models:/app/ml-models
+    networks:
+      - aerosense-network
+    profiles:
+      - dev-backend
+
+  # Frontend development with hot reload
+  frontend-dev:
+    build:
+      context: ./aerosense-frontend
+      dockerfile: Dockerfile
+      target: build
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://aerosense-backend:8004
+    volumes:
+      - ./aerosense-frontend:/app
+      - /app/node_modules
+    networks:
+      - aerosense-network
+    profiles:
+      - dev-frontend
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+
+networks:
+  aerosense-network:
+    driver: bridge
+    name: aerosense-network
+
+volumes:
+  logs:
+    driver: local

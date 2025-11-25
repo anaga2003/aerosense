@@ -22,3 +22,53 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Large data files (GitHub 100MB limit)
+*.csv
+!sample_*.csv
+!*_sample.csv
+*.xlsx
+*.xls
+*.json
+!package*.json
+!**/package*.json
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Machine Learning Models (large files)
+*.pkl
+*.joblib
+*.model
+*.h5
+*.pb
+
+# Data directories
+data/
+datasets/
+**/data/*.csv
+**/data/*.xlsx
+**/data/*.json
+!**/data/sample_*.csv
+!**/data/*_sample.csv
+
+# ML model artifacts
+models/*.pkl
+models/*.joblib
+**/models/*.pkl
+**/models/*.joblib
+
+# Temporary files
+*.tmp
+*.temp
+*.bak

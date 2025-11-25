@@ -1,0 +1,80 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aerosense-frontend
+  namespace: nikita-aimlapp
+  labels:
+    app: aerosense
+    component: frontend
+    tier: web
+    version: v1.0.0
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aerosense
+      component: frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: aerosense
+        component: frontend
+        tier: web
+        version: v1.0.0
+    spec:
+      containers:
+      - name: frontend
+        image: anaghaa699/aerosense-frontend:latest
+        imagePullPolicy: Always
+        ports:
+        - name: http
+          containerPort: 5173
+          protocol: TCP
+        env:
+        - name: VITE_API_URL
+          value: "http://aerosense-backend:8004"
+        - name: NODE_ENV
+          value: "production"
+        - name: REACT_APP_VERSION
+          value: "1.0.0"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 250m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /frontend-health
+            port: 5173
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+        readinessProbe:
+          httpGet:
+            path: /frontend-health
+            port: 5173
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+        startupProbe:
+          httpGet:
+            path: /frontend-health
+            port: 5173
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
+          successThreshold: 1
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 30

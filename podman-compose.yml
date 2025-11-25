@@ -1,0 +1,47 @@
+# AeroSense Podman Compose Configuration
+version: '3.8'
+
+services:
+  aerosense-backend:
+    image: anaghaa699/aerosense-backend:latest
+    container_name: aerosense-backend
+    ports:
+      - "8004:8004"
+    environment:
+      - FLASK_ENV=production
+      - PYTHONPATH=/app
+      - MODEL_CACHE_SIZE=256
+      - PREDICTION_TIMEOUT=30
+    networks:
+      - aerosense-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  aerosense-frontend:
+    image: anaghaa699/aerosense-frontend:latest
+    container_name: aerosense-frontend
+    ports:
+      - "5173:80"
+    environment:
+      - VITE_API_URL=http://aerosense-backend:8004
+      - NODE_ENV=production
+    networks:
+      - aerosense-network
+    restart: unless-stopped
+    depends_on:
+      - aerosense-backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+networks:
+  aerosense-network:
+    driver: bridge

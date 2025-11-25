@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: aerosense-frontend
+  namespace: nikita-aimlapp
+  labels:
+    app: aerosense
+    component: frontend
+    tier: web
+spec:
+  type: LoadBalancer
+  selector:
+    app: aerosense
+    component: frontend
+  ports:
+  - name: http
+    port: 80
+    targetPort: 5173
+    protocol: TCP
+  sessionAffinity: None

@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aerosense
+  labels:
+    name: aerosense
+    environment: production
+    app: aerosense

@@ -1,0 +1,198 @@
+# AeroSense Kubernetes Deployment Manifests
+# Complete production-ready K8s setup
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aerosense
+  labels:
+    name: aerosense
+    app: aerosense-platform
+
+---
+# Backend Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aerosense-backend
+  namespace: aerosense
+  labels:
+    app: aerosense-backend
+    component: api
+spec:
+  replicas: 2  # Multiple replicas for high availability
+  selector:
+    matchLabels:
+      app: aerosense-backend
+  template:
+    metadata:
+      labels:
+        app: aerosense-backend
+        component: api
+    spec:
+      containers:
+      - name: backend
+        image: anaghaa699/aerosense-backend:latest
+        ports:
+        - containerPort: 8004
+          name: api-port
+        env:
+        - name: FLASK_ENV
+          value: "production"
+        - name: PYTHONPATH
+          value: "/app:/app/ml-models/flight_delay/src"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+      restartPolicy: Always
+
+---
+# Backend Service (ClusterIP - Internal access)
+apiVersion: v1
+kind: Service
+metadata:
+  name: aerosense-backend-service
+  namespace: aerosense
+  labels:
+    app: aerosense-backend
+spec:
+  type: ClusterIP
+  selector:
+    app: aerosense-backend
+  ports:
+  - port: 8004
+    targetPort: 8004
+    protocol: TCP
+    name: api
+
+---
+# Frontend Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aerosense-frontend
+  namespace: aerosense
+  labels:
+    app: aerosense-frontend
+    component: ui
+spec:
+  replicas: 2  # Multiple replicas for high availability
+  selector:
+    matchLabels:
+      app: aerosense-frontend
+  template:
+    metadata:
+      labels:
+        app: aerosense-frontend
+        component: ui
+    spec:
+      containers:
+      - name: frontend
+        image: anaghaa699/aerosense-frontend:latest
+        ports:
+        - containerPort: 80
+          name: http-port
+        env:
+        - name: VITE_API_URL
+          value: "http://aerosense-backend-service:8004"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "300m"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      restartPolicy: Always
+
+---
+# Frontend Service - OPTION 1: LoadBalancer (Cloud Provider)
+apiVersion: v1
+kind: Service
+metadata:
+  name: aerosense-frontend-loadbalancer
+  namespace: aerosense
+  labels:
+    app: aerosense-frontend
+    service-type: loadbalancer
+spec:
+  type: LoadBalancer
+  selector:
+    app: aerosense-frontend
+  ports:
+  - port: 80
+    targetPort: 80
+    protocol: TCP
+    name: http
+  # Optional: specify loadBalancerIP if you have a static IP
+  # loadBalancerIP: "YOUR_STATIC_IP"
+
+---
+# Frontend Service - OPTION 2: NodePort (Any K8s cluster)
+apiVersion: v1
+kind: Service
+metadata:
+  name: aerosense-frontend-nodeport
+  namespace: aerosense
+  labels:
+    app: aerosense-frontend
+    service-type: nodeport
+spec:
+  type: NodePort
+  selector:
+    app: aerosense-frontend
+  ports:
+  - port: 80
+    targetPort: 80
+    nodePort: 30080  # Access via NodeIP:30080
+    protocol: TCP
+    name: http
+
+---
+# Frontend Service - OPTION 3: ClusterIP + Ingress (Recommended)
+apiVersion: v1
+kind: Service
+metadata:
+  name: aerosense-frontend-service
+  namespace: aerosense
+  labels:
+    app: aerosense-frontend
+    service-type: clusterip
+spec:
+  type: ClusterIP
+  selector:
+    app: aerosense-frontend
+  ports:
+  - port: 80
+    targetPort: 80
+    protocol: TCP
+    name: http

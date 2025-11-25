@@ -1,0 +1,57 @@
+# Development Docker Compose Configuration
+# Use this for development with hot reload and debugging
+version: '3.8'
+
+services:
+  # Backend for development
+  aerosense-backend-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: aerosense-backend-dev
+    ports:
+      - "8004:8004"
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+      - PYTHONPATH=/app:/app/ml-models/flight_delay/src
+    volumes:
+      - ./backend:/app/backend
+      - ./ml-models:/app/ml-models
+      - ./logs:/var/log
+    networks:
+      - aerosense-dev
+    restart: unless-stopped
+
+  # Frontend for development with hot reload
+  aerosense-frontend-dev:
+    build:
+      context: ./aerosense-frontend
+      dockerfile: Dockerfile
+      target: build  # Stop at build stage for development
+    container_name: aerosense-frontend-dev
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://aerosense-backend-dev:8004
+      - VITE_HMR_PORT=5173
+    volumes:
+      - ./aerosense-frontend:/app
+      - /app/node_modules
+      - /app/dist
+    networks:
+      - aerosense-dev
+    depends_on:
+      - aerosense-backend-dev
+    restart: unless-stopped
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+
+networks:
+  aerosense-dev:
+    driver: bridge
+    name: aerosense-dev-network
+
+volumes:
+  dev-logs:
+    driver: local

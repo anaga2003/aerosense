@@ -1,0 +1,105 @@
+# Docker ignore file for AeroSense
+# Exclude files that shouldn't be copied to Docker image
+
+# Git files
+.git
+.gitignore
+.gitattributes
+
+# Node.js
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.yarn
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.env
+.venv
+
+# Large data files (already in .gitignore but good to exclude from Docker)
+*.csv
+!sample_*.csv
+!*_sample.csv
+ml-models/flight_delay/data/flight_data_2024.csv
+*.xlsx
+*.xls
+*.pkl
+*.joblib
+*.model
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+.nyc_output
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Temporary files
+.tmp/
+tmp/
+*.tmp
+*.temp
+
+# Documentation (optional - include if you want docs in container)
+*.md
+!README.md
+
+# Test files (optional - exclude if you don't need tests in production)
+test/
+tests/
+*.test.js
+*.test.jsx
+*.spec.js
+*.spec.jsx
+
+# Development only files
+docker-compose.yml
+docker-compose.*.yml
+Dockerfile*
+.dockerignore
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db

@@ -1,0 +1,132 @@
+# AeroSense Ingress Configuration
+# OPTION 3: Best for production with domain names
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aerosense-ingress
+  namespace: aerosense
+  labels:
+    app: aerosense
+  annotations:
+    # NGINX Ingress Controller annotations
+    kubernetes.io/ingress.class: "nginx"
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    
+    # Optional: Enable CORS for API calls
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "Content-Type, Authorization"
+    
+    # Optional: Rate limiting
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    
+    # Optional: SSL/TLS (uncomment if you have SSL certificate)
+    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  # Optional: TLS configuration (uncomment if you have SSL)
+  # tls:
+  # - hosts:
+  #   - aerosense.yourdomain.com
+  #   secretName: aerosense-tls
+  
+  rules:
+  # Option A: With custom domain
+  - host: aerosense.yourdomain.com  # Replace with your domain
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: aerosense-backend-service
+            port:
+              number: 8004
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: aerosense-frontend-service
+            port:
+              number: 80
+  
+  # Option B: Without custom domain (use cluster IP)
+  - http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: aerosense-backend-service
+            port:
+              number: 8004
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: aerosense-frontend-service
+            port:
+              number: 80
+
+---
+# ConfigMap for environment variables
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aerosense-config
+  namespace: aerosense
+data:
+  FLASK_ENV: "production"
+  PYTHONPATH: "/app:/app/ml-models/flight_delay/src"
+  VITE_API_URL: "http://aerosense-backend-service:8004"
+
+---
+# Optional: Horizontal Pod Autoscaler for Backend
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: aerosense-backend-hpa
+  namespace: aerosense
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: aerosense-backend
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+
+---
+# Optional: Horizontal Pod Autoscaler for Frontend
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: aerosense-frontend-hpa
+  namespace: aerosense
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: aerosense-frontend
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70

@@ -1,0 +1,290 @@
+# Complete AeroSense Kubernetes Deployment
+# This file combines all resources for easy deployment
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aerosense
+  labels:
+    name: aerosense
+    environment: production
+    app: aerosense
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aerosense-config
+  namespace: aerosense
+  labels:
+    app: aerosense
+    component: config
+data:
+  # Backend Configuration
+  FLASK_ENV: "production"
+  PYTHONPATH: "/app:/app/ml-models/flight_delay/src"
+  MODEL_CACHE_SIZE: "256"
+  PREDICTION_TIMEOUT: "30"
+  
+  # Frontend Configuration
+  NODE_ENV: "production"
+  VITE_API_URL: "http://aerosense-backend:8004"
+  REACT_APP_VERSION: "1.0.0"
+
+---
+# Backend Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aerosense-backend
+  namespace: aerosense
+  labels:
+    app: aerosense
+    component: backend
+    tier: api
+    version: v1.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aerosense
+      component: backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: aerosense
+        component: backend
+        tier: api
+        version: v1.0.0
+    spec:
+      containers:
+      - name: backend
+        image: anaghaa699/aerosense-backend:latest
+        imagePullPolicy: Always
+        ports:
+        - name: api
+          containerPort: 8004
+          protocol: TCP
+        env:
+        - name: FLASK_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: aerosense-config
+              key: FLASK_ENV
+        - name: PYTHONPATH
+          valueFrom:
+            configMapKeyRef:
+              name: aerosense-config
+              key: PYTHONPATH
+        - name: MODEL_CACHE_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: aerosense-config
+              key: MODEL_CACHE_SIZE
+        - name: PREDICTION_TIMEOUT
+          valueFrom:
+            configMapKeyRef:
+              name: aerosense-config
+              key: PREDICTION_TIMEOUT
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 45
+          periodSeconds: 20
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 30
+      restartPolicy: Always
+
+---
+# Backend Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: aerosense-backend
+  namespace: aerosense
+  labels:
+    app: aerosense
+    component: backend
+    tier: api
+spec:
+  type: ClusterIP
+  selector:
+    app: aerosense
+    component: backend
+  ports:
+  - name: api
+    port: 8004
+    targetPort: 8004
+    protocol: TCP
+
+---
+# Frontend Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aerosense-frontend
+  namespace: aerosense
+  labels:
+    app: aerosense
+    component: frontend
+    tier: web
+    version: v1.0.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aerosense
+      component: frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: aerosense
+        component: frontend
+        tier: web
+        version: v1.0.0
+    spec:
+      containers:
+      - name: frontend
+        image: anaghaa699/aerosense-frontend:latest
+        imagePullPolicy: Always
+        ports:
+        - name: http
+          containerPort: 80
+          protocol: TCP
+        env:
+        - name: VITE_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: aerosense-config
+              key: VITE_API_URL
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: aerosense-config
+              key: NODE_ENV
+        - name: REACT_APP_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: aerosense-config
+              key: REACT_APP_VERSION
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 250m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
+      restartPolicy: Always
+
+---
+# Frontend Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: aerosense-frontend
+  namespace: aerosense
+  labels:
+    app: aerosense
+    component: frontend
+    tier: web
+spec:
+  type: LoadBalancer
+  selector:
+    app: aerosense
+    component: frontend
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+    protocol: TCP
+
+---
+# Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aerosense-ingress
+  namespace: aerosense
+  labels:
+    app: aerosense
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: aerosense.local
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: aerosense-backend
+            port:
+              number: 8004
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: aerosense-frontend
+            port:
+              number: 80
