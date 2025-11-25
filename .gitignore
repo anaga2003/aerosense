@@ -72,3 +72,9 @@ models/*.joblib
 *.tmp
 *.temp
 *.bak
+
+ml-models/flight_delay/data/flight_data_2024.csv
+
+ml-models/flight_delay/data/flight_data_2024.csv
+
+ml-models/flight_delay/data/flight_data_2024.csv
